@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SORTEX — Sorting Visualizer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Sora:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+
+:root {
+  --bg-deep:      #080D18;
+  --bg-mid:       #0D1525;
+  --bg-panel:     rgba(13,22,42,0.92);
+  --bg-card:      rgba(255,255,255,0.03);
+  --accent:       #38BDF8;
+  --accent-b:     #7DD3FC;
+  --accent-dim:   #0369A1;
+  --accent-glow:  rgba(56,189,248,0.2);
+  --blue-muted:   rgba(59,130,246,0.08);
+  --border:       rgba(59,130,246,0.18);
+  --border-hi:    rgba(56,189,248,0.45);
+  --text-p:       #E2EEFF;
+  --text-s:       #7A9CC8;
+  --text-m:       #374B6A;
+  --bar-def:      linear-gradient(180deg,#1E2D4A,#111D30);
+  --bar-cmp:      linear-gradient(180deg,#7DD3FC,#38BDF8 40%,#0284C7);
+  --bar-swp:      linear-gradient(180deg,#BAE6FD,#7DD3FC 30%,#38BDF8);
+  --bar-srt:      linear-gradient(180deg,#6EE7B7,#10B981 40%,#065F46);
+  --bar-pvt:      linear-gradient(180deg,#FCA5A5,#F87171 50%,#991B1B);
+  --bar-min:      linear-gradient(180deg,#C4B5FD,#8B5CF6 50%,#4C1D95);
+  --green:        #34D399;
+  --red:          #F87171;
+  --r-sm: 6px; --r-md: 12px; --r-lg: 20px;
+  --t-f: 150ms ease; --t-m: 320ms ease;
+  --ff-d: 'Sora',sans-serif;
+  --ff-u: 'Space Grotesk',sans-serif;
+  --ff-mo: 'JetBrains Mono',monospace;
+}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:15px}
+body{
+  background:var(--bg-deep);color:var(--text-p);font-family:var(--ff-u);
+  min-height:100vh;overflow-x:hidden;
+  background-image:
+    radial-gradient(ellipse 90% 50% at 50% -5%,rgba(59,130,246,.12) 0%,transparent 65%),
+    radial-gradient(ellipse 40% 40% at 85% 80%,rgba(56,189,248,.06) 0%,transparent 60%);
+}
+
+.app{display:grid;grid-template-rows:auto 1fr auto;min-height:100vh;max-width:1640px;margin:0 auto;padding:0 24px}
+
+/* HEADER */
+.hd{display:flex;align-items:center;justify-content:space-between;padding:22px 0 18px;border-bottom:1px solid var(--border)}
+.logo{font-family:var(--ff-d);font-size:1.75rem;font-weight:700;color:var(--accent);letter-spacing:.15em;text-shadow:0 0 40px var(--accent-glow)}
+.logo em{font-style:normal;color:var(--text-m);font-size:.7em;font-weight:300;letter-spacing:.05em;margin-left:6px}
+.hd-r{display:flex;align-items:center;gap:20px}
+.tbox{background:var(--bg-panel);border:1px solid var(--border);border-radius:var(--r-md);padding:10px 20px;text-align:center}
+.tbox-lbl{font-size:.65rem;letter-spacing:.2em;color:var(--text-m);text-transform:uppercase;margin-bottom:3px}
+.tbox-val{font-family:var(--ff-mo);font-size:1.5rem;font-weight:700;color:var(--accent);letter-spacing:.08em}
+.tbox.on{border-color:var(--border-hi)}
+.tbox.on .tbox-val{text-shadow:0 0 20px var(--accent-glow)}
+.sbadge{font-family:var(--ff-mo);font-size:.85rem;color:var(--text-s);background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-sm);padding:8px 14px}
+.sbadge strong{color:var(--accent);font-size:1.1em}
+
+/* MAIN GRID */
+.main{display:grid;grid-template-columns:300px 1fr 280px;gap:18px;padding:20px 0;align-items:start}
+
+/* PANEL */
+.pnl{background:var(--bg-panel);border:1px solid var(--border);border-radius:var(--r-lg);backdrop-filter:blur(24px);overflow:hidden}
+.ph{padding:16px 20px 13px;border-bottom:1px solid var(--border);font-family:var(--ff-d);font-size:.72rem;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--accent);display:flex;align-items:center;gap:9px}
+.ph::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent);flex-shrink:0}
+
+/* CONTROLS */
+.cbody{padding:20px;display:flex;flex-direction:column;gap:24px}
+.atabs{display:flex;flex-direction:column;gap:8px}
+.atab{padding:13px 16px;border:1px solid var(--border);border-radius:var(--r-md);background:transparent;color:var(--text-s);font-family:var(--ff-u);font-size:1rem;font-weight:600;cursor:pointer;text-align:left;transition:all var(--t-m);position:relative;overflow:hidden}
+.atab::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent);transform:scaleY(0);transition:transform var(--t-m);border-radius:0 2px 2px 0}
+.atab:hover:not(.act){border-color:rgba(56,189,248,.3);color:var(--text-p);background:var(--blue-muted)}
+.atab.act{background:rgba(56,189,248,.08);border-color:var(--border-hi);color:var(--accent-b)}
+.atab.act::before{transform:scaleY(1)}
+.acx{display:block;font-family:var(--ff-mo);font-size:.7rem;font-weight:400;color:var(--text-m);margin-top:3px}
+.atab.act .acx{color:var(--accent-dim)}
+
+.cg{display:flex;flex-direction:column;gap:10px}
+.cl{font-size:.8rem;letter-spacing:.1em;color:var(--text-s);text-transform:uppercase;display:flex;justify-content:space-between;align-items:center}
+.cl span{font-family:var(--ff-mo);font-size:.85rem;color:var(--accent);font-weight:700}
+
+input[type=range]{-webkit-appearance:none;width:100%;height:5px;border-radius:3px;background:var(--border);cursor:pointer;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent-glow);cursor:pointer;transition:transform var(--t-f),box-shadow var(--t-f)}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.25);box-shadow:0 0 22px rgba(56,189,248,.5)}
+input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--accent) var(--pct,50%),var(--border) var(--pct,50%));border-radius:3px;height:5px}
+
+.bg{display:flex;flex-direction:column;gap:10px}
+.btn{padding:13px 18px;border:none;border-radius:var(--r-md);font-family:var(--ff-d);font-size:.78rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase;cursor:pointer;transition:all var(--t-m)}
+.btn:disabled{opacity:.3;cursor:not-allowed}
+.btn:active:not(:disabled){transform:scale(.97)}
+.bp{background:linear-gradient(135deg,var(--accent),#1D4ED8);color:#fff;box-shadow:0 4px 24px rgba(56,189,248,.25)}
+.bp:hover:not(:disabled){box-shadow:0 6px 32px rgba(56,189,248,.4);filter:brightness(1.1)}
+.bo{background:transparent;border:1px solid var(--border);color:var(--text-s)}
+.bo:hover:not(:disabled){border-color:var(--border-hi);color:var(--text-p);background:var(--blue-muted)}
+.bghost{background:rgba(248,113,113,.08);border:1px solid rgba(248,113,113,.25);color:var(--red)}
+.bghost:hover:not(:disabled){background:rgba(248,113,113,.15)}
+.bauto{background:transparent;border:1px solid var(--border);color:var(--text-s);display:flex;align-items:center;justify-content:center;gap:10px}
+.bauto.on{background:rgba(52,211,153,.08);border-color:rgba(52,211,153,.4);color:var(--green)}
+.pd{width:9px;height:9px;border-radius:50%;background:currentColor;flex-shrink:0}
+.bauto.on .pd{animation:pa 1.4s ease infinite}
+@keyframes pa{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.7)}}
+
+.leg{display:flex;flex-direction:column;gap:8px}
+.lr{display:flex;align-items:center;gap:11px;font-size:.88rem;color:var(--text-s)}
+.sw{width:14px;height:14px;border-radius:3px;flex-shrink:0}
+
+/* VISUALIZER */
+.viz{grid-column:2;display:flex;flex-direction:column}
+.va{flex:1;padding:28px 24px 14px;display:flex;align-items:flex-end;gap:4px;position:relative;min-height:400px}
+.va::before{content:'';position:absolute;inset:28px 24px 14px;background:repeating-linear-gradient(0deg,transparent,transparent calc(25% - 1px),rgba(59,130,246,.06) calc(25% - 1px),rgba(59,130,246,.06) 25%);pointer-events:none}
+.bw{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px}
+.bar{width:100%;border-radius:4px 4px 0 0;background:var(--bar-def);transition:height 380ms ease,background 380ms ease;min-height:5px}
+.bv{font-family:var(--ff-mo);font-size:.62rem;color:var(--text-m)}
+
+.bar.comparing{background:var(--bar-cmp)!important;box-shadow:0 0 14px rgba(56,189,248,.35);transition:height 380ms ease,background 280ms ease,box-shadow 280ms ease}
+.bar.swapping{background:var(--bar-swp)!important;box-shadow:0 0 22px rgba(125,211,252,.5);animation:sa 500ms ease}
+@keyframes sa{0%{transform:scaleY(1)}25%{transform:scaleY(1.05) scaleX(.97)}70%{transform:scaleY(.97) scaleX(1.01)}100%{transform:scaleY(1)}}
+.bar.sorted{background:var(--bar-srt)!important;box-shadow:0 0 10px rgba(52,211,153,.25)}
+.bar.sorted.fl{animation:sfl 700ms ease-out}
+@keyframes sfl{0%{filter:brightness(1);box-shadow:0 0 0 rgba(52,211,153,0)}20%{filter:brightness(2.2);box-shadow:0 0 28px rgba(52,211,153,.8)}60%{filter:brightness(1.3);box-shadow:0 0 14px rgba(52,211,153,.4)}100%{filter:brightness(1);box-shadow:0 0 10px rgba(52,211,153,.25)}}
+.bar.pivot{background:var(--bar-pvt)!important;box-shadow:0 0 18px rgba(248,113,113,.4);animation:pb 1.6s ease infinite}
+@keyframes pb{0%,100%{box-shadow:0 0 18px rgba(248,113,113,.4)}50%{box-shadow:0 0 30px rgba(248,113,113,.65)}}
+.bar.minimum{background:var(--bar-min)!important;box-shadow:0 0 14px rgba(167,139,250,.4)}
+
+.ir{display:flex;gap:4px;padding:4px 24px 10px}
+.ic{flex:1;text-align:center;font-family:var(--ff-mo);font-size:.62rem;color:var(--text-m)}
+
+.sbar{display:flex;align-items:center;gap:14px;padding:12px 24px;border-top:1px solid var(--border);font-size:.85rem}
+.sdot{width:9px;height:9px;border-radius:50%;flex-shrink:0;background:var(--text-m)}
+.sdot.on{background:var(--accent);box-shadow:0 0 10px var(--accent);animation:pa 1s infinite}
+.sdot.dn{background:var(--green);box-shadow:0 0 10px var(--green)}
+.smsg{flex:1;font-family:var(--ff-mo);font-size:.78rem;color:var(--text-s)}
+.cnts{display:flex;gap:20px}
+.cnt{display:flex;gap:6px;align-items:baseline;font-family:var(--ff-mo);font-size:.8rem}
+.cl2{color:var(--text-m)}
+.cv{color:var(--accent);font-weight:700;font-size:1rem}
+
+/* RIGHT COL */
+.rc{grid-column:3;display:flex;flex-direction:column;gap:18px}
+.vg{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:16px}
+.vc{background:rgba(0,0,0,.25);border:1px solid var(--border);border-radius:var(--r-md);padding:13px 14px;transition:border-color var(--t-m),background var(--t-m)}
+.vc.act{border-color:var(--border-hi);background:rgba(56,189,248,.05)}
+.vk{font-family:var(--ff-mo);font-size:.68rem;color:var(--text-m);letter-spacing:.08em;margin-bottom:5px}
+.vv{font-family:var(--ff-d);font-size:1.25rem;font-weight:700;color:var(--accent);min-height:1.5em;transition:color var(--t-f)}
+.vv.ch{animation:vp 450ms ease-out}
+@keyframes vp{0%{color:#fff;text-shadow:0 0 16px rgba(255,255,255,.8)}100%{color:var(--accent);text-shadow:none}}
+
+.ls{padding:12px;overflow-y:auto;max-height:360px;scrollbar-width:thin;scrollbar-color:var(--accent-dim) transparent}
+.ls::-webkit-scrollbar{width:4px}
+.ls::-webkit-scrollbar-thumb{background:var(--accent-dim);border-radius:2px}
+.li{display:flex;gap:10px;padding:9px 10px;border-radius:var(--r-sm);margin-bottom:5px;font-family:var(--ff-mo);font-size:.74rem;line-height:1.5;border:1px solid transparent;animation:lin 300ms ease-out}
+@keyframes lin{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:translateX(0)}}
+.li.lat{background:rgba(56,189,248,.07);border-color:rgba(56,189,248,.2)}
+.li:not(.lat){opacity:.4}
+.ln{color:var(--accent-dim);min-width:38px;font-weight:700;flex-shrink:0}
+.lt{color:var(--text-s)}
+.lt em{color:var(--accent-b);font-style:normal;font-weight:600}
+.lt .sg{color:var(--green);font-weight:700}
+.lt .ns{color:var(--text-m)}
+.lt .pv{color:#FCA5A5}
+
+/* FOOTER */
+.ft{padding:14px 0;border-top:1px solid var(--border);display:flex;justify-content:space-between;font-size:.75rem;color:var(--text-m);font-family:var(--ff-mo)}
+
+/* OVERLAY */
+.ov{position:fixed;inset:0;background:rgba(5,10,20,.75);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;z-index:999;opacity:0;pointer-events:none;transition:opacity .45s ease}
+.ov.show{opacity:1;pointer-events:all}
+.oc{background:var(--bg-panel);border:1px solid var(--border-hi);border-radius:var(--r-lg);padding:48px 64px;text-align:center;box-shadow:0 0 80px rgba(56,189,248,.2);animation:cp .5s cubic-bezier(.34,1.56,.64,1)}
+@keyframes cp{from{transform:scale(.85) translateY(20px);opacity:0}to{transform:scale(1);opacity:1}}
+.ot{font-family:var(--ff-d);font-size:2.2rem;font-weight:700;color:var(--green);letter-spacing:.15em;text-shadow:0 0 40px rgba(52,211,153,.4);margin-bottom:6px}
+.os{font-size:.9rem;color:var(--text-m);margin-bottom:24px}
+.ost{font-family:var(--ff-mo);font-size:.95rem;color:var(--text-s);line-height:2.2;margin-bottom:32px}
+.ost strong{color:var(--accent)}
+
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <header class="hd">
+    <div class="logo">SORTEX <em>visualizer</em></div>
+    <div class="hd-r">
+      <div class="tbox" id="tbox">
+        <div class="tbox-lbl">Execution Time</div>
+        <div class="tbox-val" id="tv">00:00.000</div>
+      </div>
+      <div class="sbadge">Step <strong id="sn">0</strong></div>
+    </div>
+  </header>
+
+  <main class="main">
+
+    <!-- LEFT -->
+    <div class="pnl">
+      <div class="ph">Algorithm</div>
+      <div class="cbody">
+        <div class="atabs">
+          <button class="atab act" data-algo="bubble">
+            Bubble Sort
+            <span class="acx">O(n²) avg · O(n) best case</span>
+          </button>
+          <button class="atab" data-algo="selection">
+            Selection Sort
+            <span class="acx">O(n²) — all cases</span>
+          </button>
+          <button class="atab" data-algo="quick">
+            Quick Sort
+            <span class="acx">O(n log n) average</span>
+          </button>
+        </div>
+
+        <div class="cg">
+          <div class="cl">Array Size <span id="lsz">20</span></div>
+          <input type="range" id="slsz" min="6" max="46" value="20" step="1">
+        </div>
+
+        <div class="cg">
+          <div class="cl">Speed <span id="lsp">Medium</span></div>
+          <input type="range" id="slsp" min="0" max="4" value="2" step="1">
+        </div>
+
+        <div class="bg">
+          <button class="btn bp"    id="bgen">⟳  New Array</button>
+          <button class="btn bauto" id="baut" disabled><span class="pd"></span> Auto-Play</button>
+          <button class="btn bo"    id="bstp" disabled>Next Step  ›</button>
+          <button class="btn bghost" id="brst" disabled>✕  Reset</button>
+        </div>
+
+        <div>
+          <div style="font-size:.72rem;letter-spacing:.18em;color:var(--accent);text-transform:uppercase;margin-bottom:12px;font-family:var(--ff-d)">Legend</div>
+          <div class="leg">
+            <div class="lr"><div class="sw" style="background:linear-gradient(180deg,#7DD3FC,#0284C7)"></div>Comparing</div>
+            <div class="lr"><div class="sw" style="background:linear-gradient(180deg,#BAE6FD,#38BDF8)"></div>Swapping</div>
+            <div class="lr"><div class="sw" style="background:linear-gradient(180deg,#6EE7B7,#065F46)"></div>Sorted &amp; Locked</div>
+            <div class="lr"><div class="sw" style="background:linear-gradient(180deg,#FCA5A5,#991B1B)"></div>Pivot (Quick Sort)</div>
+            <div class="lr"><div class="sw" style="background:linear-gradient(180deg,#C4B5FD,#4C1D95)"></div>Min (Selection)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CENTER -->
+    <div class="pnl viz">
+      <div class="ph" id="atitle">Bubble Sort</div>
+      <div class="va" id="va"></div>
+      <div class="ir" id="ir"></div>
+      <div class="sbar">
+        <div class="sdot" id="sdot"></div>
+        <div class="smsg" id="smsg">Generate an array to begin.</div>
+        <div class="cnts">
+          <div class="cnt"><span class="cl2">CMP</span><span class="cv" id="cv1">0</span></div>
+          <div class="cnt"><span class="cl2">SWP</span><span class="cv" id="cv2">0</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="rc">
+      <div class="pnl">
+        <div class="ph">Variables</div>
+        <div class="vg">
+          <div class="vc" id="vc-i"><div class="vk">i (outer)</div><div class="vv" id="vv-i">—</div></div>
+          <div class="vc" id="vc-j"><div class="vk">j (inner)</div><div class="vv" id="vv-j">—</div></div>
+          <div class="vc" id="vc-pivot"><div class="vk">pivot</div><div class="vv" id="vv-pivot">—</div></div>
+          <div class="vc" id="vc-minIdx"><div class="vk">min_idx</div><div class="vv" id="vv-minIdx">—</div></div>
+          <div class="vc" id="vc-n"><div class="vk">n (size)</div><div class="vv" id="vv-n">—</div></div>
+          <div class="vc" id="vc-swaps"><div class="vk">swaps</div><div class="vv" id="vv-swaps">0</div></div>
+        </div>
+      </div>
+      <div class="pnl" style="flex:1">
+        <div class="ph">Action Log</div>
+        <div class="ls" id="ls">
+          <div class="li lat"><span class="ln">#0</span><span class="lt">Ready — generate an array then press <em>Auto-Play</em> or step manually.</span></div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <footer class="ft">
+    <span>SORTEX VISUALIZER</span>
+    <span>Step-by-step · Real-time · Educational</span>
+  </footer>
+</div>
+
+<div class="ov" id="ov">
+  <div class="oc">
+    <div class="ot">Sorted ✓</div>
+    <div class="os">Algorithm complete</div>
+    <div class="ost" id="ost"></div>
+    <button class="btn bp" style="min-width:180px" onclick="document.getElementById('ov').classList.remove('show')">Dismiss</button>
+  </div>
+</div>
+
+<script>
+/* ── STATE ───────────────────────────────────────────── */
+const S={arr:[],sorted:new Set(),cmps:0,swps:0,step:0,running:false,auto:false,algo:'bubble',size:20,speed:2,gen:null,vars:{},timer:null};
+const SPEEDS=['Fastest','Fast','Medium','Slow','Slowest'];
+const DELAYS=[40,150,340,620,1100];
+
+/* ── RENDERER ─────────────────────────────────────────── */
+const R=(()=>{
+  const area=document.getElementById('va'),ir=document.getElementById('ir');
+  let bars=[];
+  function build(arr){
+    area.innerHTML='';ir.innerHTML='';bars=[];
+    const max=Math.max(...arr);
+    arr.forEach((v,i)=>{
+      const w=document.createElement('div');w.className='bw';
+      const b=document.createElement('div');b.className='bar';b.style.height=`${(v/max)*100}%`;b.dataset.v=v;
+      const l=document.createElement('div');l.className='bv';l.textContent=arr.length<=28?v:'';
+      w.append(b,l);area.appendChild(w);bars.push(b);
+      const ic=document.createElement('div');ic.className='ic';ic.textContent=arr.length<=28?i:(i%5===0?i:'');ir.appendChild(ic);
+    });
+  }
+  function setState(idxs,state){
+    bars.forEach((b,i)=>{if(!S.sorted.has(i))b.className='bar';});
+    idxs.forEach(i=>{
+      if(i<0||i>=bars.length)return;
+      const b=bars[i];
+      if(state==='sorted'){S.sorted.add(i);b.className='bar sorted fl';setTimeout(()=>b.classList.remove('fl'),750);}
+      else if(!S.sorted.has(i))b.className=`bar ${state}`;
+    });
+  }
+  function updateVal(i,v){
+    const max=Math.max(...S.arr);const b=bars[i];if(!b)return;
+    b.style.height=`${(v/max)*100}%`;b.dataset.v=v;
+    b.parentElement.querySelector('.bv').textContent=S.arr.length<=28?v:'';
+  }
+  function reset(){bars.forEach((b,i)=>{b.className=S.sorted.has(i)?'bar sorted':'bar';});}
+  function celebrate(){bars.forEach((b,i)=>{setTimeout(()=>{b.className='bar sorted fl';setTimeout(()=>b.classList.remove('fl'),750);},i*22);});}
+  return{build,setState,updateVal,reset,celebrate};
+})();
+
+/* ── GENERATORS ───────────────────────────────────────── */
+function* bubbleGen(arr){
+  const n=arr.length;let sw=0;
+  for(let i=0;i<n-1;i++){
+    let swapped=false;
+    for(let j=0;j<n-1-i;j++){
+      yield{type:'compare',idx:[j,j+1],vars:{i,j,pivot:null,minIdx:null,n,swaps:sw},
+        log:`Comparing index <em>${j}</em> (${arr[j]}) vs index <em>${j+1}</em> (${arr[j+1]})`};
+      if(arr[j]>arr[j+1]){
+        [arr[j],arr[j+1]]=[arr[j+1],arr[j]];sw++;swapped=true;
+        yield{type:'swap',idx:[j,j+1],pair:[j,j+1],vars:{i,j,pivot:null,minIdx:null,n,swaps:sw},
+          log:`<span class="sg">SWAP</span> — <em>${arr[j+1]}</em> &gt; <em>${arr[j]}</em>, swapping <em>${j}</em> ↔ <em>${j+1}</em>`};
+      }else{
+        yield{type:'no-swap',idx:[j,j+1],vars:{i,j,pivot:null,minIdx:null,n,swaps:sw},
+          log:`<span class="ns">No swap</span> — <em>${arr[j]}</em> ≤ <em>${arr[j+1]}</em>, order is correct`};
+      }
+    }
+    yield{type:'sorted',idx:[n-1-i],vars:{i,j:n-1-i,pivot:null,minIdx:null,n,swaps:sw},
+      log:`<span class="sg">LOCKED</span> — Index <em>${n-1-i}</em> (${arr[n-1-i]}) in final position`};
+    if(!swapped){
+      for(let k=0;k<n-1-i;k++)yield{type:'sorted',idx:[k],vars:{i,j:k,pivot:null,minIdx:null,n,swaps:sw},
+        log:`<span class="sg">LOCKED</span> — Early exit! Index <em>${k}</em> already in place`};
+      break;
+    }
+  }
+  if(!S.sorted.has(0))yield{type:'sorted',idx:[0],vars:{i:0,j:0,pivot:null,minIdx:null,n,swaps:sw},
+    log:`<span class="sg">LOCKED</span> — Index <em>0</em> (${arr[0]}) — all sorted!`};
+  yield{type:'done',vars:{i:null,j:null,pivot:null,minIdx:null,n,swaps:sw},log:'Sort complete!'};
+}
+
+function* selectionGen(arr){
+  const n=arr.length;let sw=0;
+  for(let i=0;i<n-1;i++){
+    let minIdx=i;
+    yield{type:'compare',idx:[i],vars:{i,j:i,pivot:null,minIdx,n,swaps:sw},
+      log:`Pass <em>${i}</em>: assuming index <em>${i}</em> (${arr[i]}) is minimum`};
+    for(let j=i+1;j<n;j++){
+      yield{type:'compare',idx:[j,minIdx],vars:{i,j,pivot:null,minIdx,n,swaps:sw},
+        log:`Checking <em>${j}</em> (${arr[j]}) vs current min <em>${minIdx}</em> (${arr[minIdx]})`};
+      if(arr[j]<arr[minIdx]){minIdx=j;
+        yield{type:'minimum',idx:[minIdx],vars:{i,j,pivot:null,minIdx,n,swaps:sw},
+          log:`New minimum found at index <em>${minIdx}</em> (${arr[minIdx]})`};
+      }else{
+        yield{type:'no-swap',idx:[j,minIdx],vars:{i,j,pivot:null,minIdx,n,swaps:sw},
+          log:`<span class="ns">Not smaller</span> — <em>${arr[j]}</em> ≥ <em>${arr[minIdx]}</em>`};
+      }
+    }
+    if(minIdx!==i){[arr[i],arr[minIdx]]=[arr[minIdx],arr[i]];sw++;
+      yield{type:'swap',idx:[i,minIdx],pair:[i,minIdx],vars:{i,j:minIdx,pivot:null,minIdx,n,swaps:sw},
+        log:`<span class="sg">SWAP</span> — Moving min <em>${arr[i]}</em> from <em>${minIdx}</em> to <em>${i}</em>`};
+    }else{
+      yield{type:'no-swap',idx:[i],vars:{i,j:i,pivot:null,minIdx,n,swaps:sw},
+        log:`<span class="ns">No swap</span> — Index <em>${i}</em> is already the minimum`};
+    }
+    yield{type:'sorted',idx:[i],vars:{i,j:null,pivot:null,minIdx:null,n,swaps:sw},
+      log:`<span class="sg">LOCKED</span> — Index <em>${i}</em> (${arr[i]}) in final position`};
+  }
+  yield{type:'sorted',idx:[n-1],vars:{i:n-1,j:null,pivot:null,minIdx:null,n,swaps:sw},
+    log:`<span class="sg">LOCKED</span> — All sorted!`};
+  yield{type:'done',vars:{i:null,j:null,pivot:null,minIdx:null,n,swaps:sw},log:'Sort complete!'};
+}
+
+function* quickGen(arr){
+  const n=arr.length;let sw=0;
+  const stk=[[0,n-1]];
+  while(stk.length){
+    const[lo,hi]=stk.pop();
+    if(lo>=hi){
+      if(lo===hi&&!S.sorted.has(lo))yield{type:'sorted',idx:[lo],vars:{i:lo,j:hi,pivot:arr[lo],minIdx:null,n,swaps:sw},
+        log:`<span class="sg">LOCKED</span> — Single element at <em>${lo}</em>`};
+      continue;
+    }
+    const pv=arr[hi];
+    yield{type:'pivot-set',idx:[hi],vars:{i:lo,j:hi,pivot:pv,minIdx:null,n,swaps:sw},
+      log:`<span class="pv">PIVOT</span> — Index <em>${hi}</em> (${pv}) chosen for range [<em>${lo}…${hi}</em>]`};
+    let pi=lo-1;
+    for(let j=lo;j<hi;j++){
+      yield{type:'compare',idx:[j,hi],vars:{i:pi,j,pivot:pv,minIdx:null,n,swaps:sw},
+        log:`Comparing index <em>${j}</em> (${arr[j]}) with pivot <em>${pv}</em>`};
+      if(arr[j]<=pv){pi++;
+        if(pi!==j){[arr[pi],arr[j]]=[arr[j],arr[pi]];sw++;
+          yield{type:'swap',idx:[pi,j],pair:[pi,j],vars:{i:pi,j,pivot:pv,minIdx:null,n,swaps:sw},
+            log:`<span class="sg">SWAP</span> — <em>${arr[j]}</em> ≤ pivot, swapping <em>${pi}</em> ↔ <em>${j}</em>`};
+        }else{
+          yield{type:'no-swap',idx:[j],vars:{i:pi,j,pivot:pv,minIdx:null,n,swaps:sw},
+            log:`<span class="ns">Advance</span> — <em>${arr[j]}</em> ≤ pivot, already in left partition`};
+        }
+      }else{
+        yield{type:'no-swap',idx:[j,hi],vars:{i:pi,j,pivot:pv,minIdx:null,n,swaps:sw},
+          log:`<span class="ns">Skip</span> — <em>${arr[j]}</em> &gt; pivot, stays right`};
+      }
+    }
+    const pf=pi+1;
+    if(pf!==hi){[arr[pf],arr[hi]]=[arr[hi],arr[pf]];sw++;
+      yield{type:'swap',idx:[pf,hi],pair:[pf,hi],vars:{i:pi,j:hi,pivot:pv,minIdx:null,n,swaps:sw},
+        log:`<span class="sg">PLACE PIVOT</span> — Moving <em>${arr[pf]}</em> to final index <em>${pf}</em>`};
+    }
+    yield{type:'sorted',idx:[pf],vars:{i:pf,j:null,pivot:null,minIdx:null,n,swaps:sw},
+      log:`<span class="sg">LOCKED</span> — Pivot <em>${arr[pf]}</em> at index <em>${pf}</em>`};
+    if(pf-1>lo)stk.push([lo,pf-1]);
+    if(pf+1<hi)stk.push([pf+1,hi]);
+  }
+  for(let k=0;k<n;k++)if(!S.sorted.has(k))yield{type:'sorted',idx:[k],vars:{i:k,j:null,pivot:null,minIdx:null,n,swaps:sw},
+    log:`<span class="sg">LOCKED</span> — Index <em>${k}</em> confirmed`};
+  yield{type:'done',vars:{i:null,j:null,pivot:null,minIdx:null,n,swaps:sw},log:'Sort complete!'};
+}
+
+/* ── EXECUTOR ─────────────────────────────────────────── */
+function doStep(){
+  if(!S.gen)return false;
+  const r=S.gen.next();if(r.done)return false;
+  const st=r.value;S.step++;
+  document.getElementById('sn').textContent=S.step;
+  if(st.vars){const prev={...S.vars};S.vars={...st.vars};updVars(S.vars,prev);}
+  switch(st.type){
+    case'compare':  R.setState(st.idx,'comparing');S.cmps++;break;
+    case'no-swap':  R.setState(st.idx,'comparing');S.cmps++;break;
+    case'swap':     R.setState(st.idx,'swapping');if(st.pair){R.updateVal(st.pair[0],S.arr[st.pair[0]]);R.updateVal(st.pair[1],S.arr[st.pair[1]]);}S.swps++;break;
+    case'sorted':   st.idx.forEach(i=>R.setState([i],'sorted'));break;
+    case'minimum':  R.setState(st.idx,'minimum');break;
+    case'pivot-set':R.setState(st.idx,'pivot');break;
+    case'done':     finish();return false;
+  }
+  document.getElementById('cv1').textContent=S.cmps;
+  document.getElementById('cv2').textContent=S.swps;
+  addLog(S.step,st.log);
+  return true;
+}
+
+function finish(){
+  T.stop();S.running=false;S.auto=false;stopAuto();
+  S.sorted.clear();S.arr.forEach((_,i)=>S.sorted.add(i));
+  R.celebrate();setStatus('dn','Array fully sorted!');setBtns('done');
+  document.getElementById('ost').innerHTML=
+    `Algorithm: <strong>${S.algo.charAt(0).toUpperCase()+S.algo.slice(1)} Sort</strong><br>
+     Steps: <strong>${S.step}</strong> &nbsp;·&nbsp; Comparisons: <strong>${S.cmps}</strong> &nbsp;·&nbsp; Swaps: <strong>${S.swps}</strong><br>
+     Time: <strong>${document.getElementById('tv').textContent}</strong>`;
+  setTimeout(()=>document.getElementById('ov').classList.add('show'),750);
+}
+
+function startAuto(){if(S.timer)return;S.timer=setInterval(()=>{if(!doStep())stopAuto();},DELAYS[S.speed]);}
+function stopAuto(){clearInterval(S.timer);S.timer=null;S.auto=false;const b=document.getElementById('baut');b.classList.remove('on');b.innerHTML='<span class="pd"></span> Auto-Play';}
+function toggleAuto(){
+  if(!S.running)return;
+  if(S.auto)stopAuto();
+  else{S.auto=true;const b=document.getElementById('baut');b.classList.add('on');b.innerHTML='<span class="pd"></span> Pause';startAuto();}
+}
+
+/* ── TIMER ────────────────────────────────────────────── */
+const T=(()=>{
+  let start=null,elapsed=0,raf=null;
+  const el=document.getElementById('tv'),box=document.getElementById('tbox');
+  function fmt(ms){const m=Math.floor(ms/60000),s=Math.floor((ms%60000)/1000),ms2=Math.floor(ms%1000);return`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}.${String(ms2).padStart(3,'0')}`;}
+  function tick(){elapsed=Date.now()-start;el.textContent=fmt(elapsed);raf=requestAnimationFrame(tick);}
+  return{
+    start(){if(raf)return;start=Date.now()-elapsed;box.classList.add('on');tick();},
+    stop(){if(raf)cancelAnimationFrame(raf);raf=null;box.classList.remove('on');},
+    reset(){this.stop();elapsed=0;el.textContent='00:00.000';},
+  };
+})();
+
+/* ── UI HELPERS ───────────────────────────────────────── */
+function updVars(v,prev){
+  [['i','i'],['j','j'],['pivot','pivot'],['minIdx','minIdx'],['n','n'],['swaps','swaps']].forEach(([k,id])=>{
+    const el=document.getElementById(`vv-${id}`),card=document.getElementById(`vc-${id}`);
+    const val=v[k];el.textContent=val===null?'—':String(val);
+    card.classList.toggle('act',val!==null);
+    if(val!==null&&val!==(prev?.[k]??null)){el.classList.remove('ch');void el.offsetWidth;el.classList.add('ch');}
+  });
+}
+function addLog(n,msg){
+  const b=document.getElementById('ls');
+  b.querySelector('.li.lat')?.classList.remove('lat');
+  const el=document.createElement('div');el.className='li lat';
+  el.innerHTML=`<span class="ln">#${n}</span><span class="lt">${msg}</span>`;
+  b.appendChild(el);b.scrollTop=b.scrollHeight;
+  while(b.children.length>90)b.removeChild(b.firstChild);
+}
+function setStatus(cls,msg){document.getElementById('sdot').className=`sdot ${cls}`;document.getElementById('smsg').textContent=msg;}
+function setBtns(mode){
+  const g=document.getElementById('bgen'),a=document.getElementById('baut'),s=document.getElementById('bstp'),r=document.getElementById('brst');
+  if(mode==='init')   {g.disabled=false;a.disabled=true; s.disabled=true; r.disabled=true;}
+  if(mode==='ready')  {g.disabled=false;a.disabled=false;s.disabled=false;r.disabled=false;}
+  if(mode==='running'){g.disabled=true; a.disabled=false;s.disabled=false;r.disabled=false;}
+  if(mode==='done')   {g.disabled=false;a.disabled=true; s.disabled=true; r.disabled=false;}
+}
+function updSlider(el){el.style.setProperty('--pct',`${((el.value-el.min)/(el.max-el.min))*100}%`);}
+
+/* ── CORE ─────────────────────────────────────────────── */
+function generate(){
+  reset(true);const n=S.size;
+  S.arr=Array.from({length:n},(_,i)=>Math.floor(8+((i+1)/n)*90+(Math.random()-.5)*28))
+    .sort(()=>Math.random()-.5).map(v=>Math.max(5,Math.min(100,v)));
+  S.sorted.clear();S.cmps=0;S.swps=0;S.step=0;
+  document.getElementById('cv1').textContent='0';
+  document.getElementById('cv2').textContent='0';
+  document.getElementById('sn').textContent='0';
+  updVars({i:null,j:null,pivot:null,minIdx:null,n,swaps:0});
+  R.build(S.arr);
+  setStatus('','`'+n+` elements ready — press Auto-Play or Next Step`);
+  document.getElementById('smsg').textContent=`${n} elements ready — press Auto-Play or Next Step`;
+  setBtns('ready');
+  const copy=[...S.arr];
+  switch(S.algo){case'bubble':S.gen=bubbleGen(copy);break;case'selection':S.gen=selectionGen(copy);break;case'quick':S.gen=quickGen(copy);break;}
+  S.arr=copy;
+}
+function beginSort(auto){
+  if(S.running)return;S.running=true;T.start();
+  setStatus('on',`Running ${S.algo.charAt(0).toUpperCase()+S.algo.slice(1)} Sort…`);setBtns('running');
+  if(auto){S.auto=true;const b=document.getElementById('baut');b.classList.add('on');b.innerHTML='<span class="pd"></span> Pause';startAuto();}
+  else doStep();
+}
+function reset(keep=false){
+  stopAuto();T.stop();T.reset();S.running=false;S.auto=false;S.gen=null;S.sorted.clear();
+  const b=document.getElementById('baut');b.classList.remove('on');b.innerHTML='<span class="pd"></span> Auto-Play';
+  if(!keep){setStatus('','Reset — generate a new array to continue');document.getElementById('smsg').textContent='Reset — generate a new array to continue';
+    document.getElementById('ls').innerHTML='<div class="li lat"><span class="ln">#0</span><span class="lt">Reset — ready.</span></div>';
+    R.reset();setBtns(S.arr.length?'ready':'init');}
+}
+
+/* ── EVENTS ───────────────────────────────────────────── */
+document.querySelectorAll('.atab').forEach(t=>{
+  t.addEventListener('click',()=>{
+    if(S.running)return;
+    document.querySelectorAll('.atab').forEach(x=>x.classList.remove('act'));t.classList.add('act');
+    S.algo=t.dataset.algo;
+    document.getElementById('atitle').textContent={bubble:'Bubble Sort',selection:'Selection Sort',quick:'Quick Sort'}[S.algo];
+    if(S.arr.length)generate();
+  });
+});
+const slsz=document.getElementById('slsz');
+slsz.addEventListener('input',()=>{S.size=+slsz.value;document.getElementById('lsz').textContent=S.size;updSlider(slsz);});
+const slsp=document.getElementById('slsp');
+slsp.addEventListener('input',()=>{
+  S.speed=+slsp.value;document.getElementById('lsp').textContent=SPEEDS[S.speed];updSlider(slsp);
+  if(S.auto){stopAuto();S.auto=true;const b=document.getElementById('baut');b.classList.add('on');b.innerHTML='<span class="pd"></span> Pause';startAuto();}
+});
+document.getElementById('bgen').addEventListener('click',generate);
+document.getElementById('baut').addEventListener('click',()=>{if(!S.running)beginSort(true);else toggleAuto();});
+document.getElementById('bstp').addEventListener('click',()=>{if(!S.running)beginSort(false);else{stopAuto();doStep();}});
+document.getElementById('brst').addEventListener('click',()=>reset(false));
+
+/* ── BOOT ─────────────────────────────────────────────── */
+updSlider(slsz);updSlider(slsp);setBtns('init');
+setTimeout(generate,250);
+</script>
+</body>
+</html>
